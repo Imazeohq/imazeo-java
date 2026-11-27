@@ -17,6 +17,17 @@ class FeaturesTest {
     return new MockResponse().addHeader("Content-Type", "application/json")
         .setBody("{\"success\":true,\"data\":" + data + ",\"meta\":{\"requestId\":\"request\"}}");
   }
+  @Test void outputSummarySendsGeneratedScope() throws Exception {
+    try (MockWebServer server = new MockWebServer()) {
+      server.enqueue(success("{\"total\":1}"));
+      var summary = client(server).outputs.summary("generated");
+      var request = server.takeRequest(1, TimeUnit.SECONDS);
+      assertNotNull(request);
+      assertEquals("GET", request.getMethod());
+      assertEquals("/v1/projects/project/outputs/summary?scope=generated", request.getPath());
+      assertNotNull(summary);
+    }
+  }
   @Test void conversionHeadersAndOptions() throws Exception {
     try (MockWebServer server = new MockWebServer()) {
       server.enqueue(success("{\"id\":\"job\",\"status\":\"queued\"}"));
@@ -44,6 +55,19 @@ class FeaturesTest {
       var body = com.imazeo.http.Transport.createMapper().readTree(request.getBody().readUtf8());
       assertEquals(0, body.get("expectedRevision").asInt());
       assertFalse(body.get("analyticsEnabled").asBoolean());
+    }
+  }
+  @Test void docxUsesExplicitCreationPath() throws Exception {
+    try (MockWebServer server = new MockWebServer()) {
+      server.enqueue(success("{\"id\":\"job\",\"status\":\"queued\"}"));
+      client(server).conversions.docx(new UploadSource(new byte[]{1,2,3}),
+          new ProcessingOptions("operation-key", "quote-id"), new DocxOptions().setRenderHeaders(false));
+      var request = server.takeRequest(1, TimeUnit.SECONDS);
+      assertNotNull(request);
+      assertEquals("POST", request.getMethod());
+      assertEquals("/v1/projects/project/conversions/docx?renderHeaders=false", request.getPath());
+      assertEquals("operation-key", request.getHeader("Idempotency-Key"));
+      assertEquals("quote-id", request.getHeader("X-Quote-ID"));
     }
   }
   @Test void artifactTextFieldsAndSnapshot() throws Exception {

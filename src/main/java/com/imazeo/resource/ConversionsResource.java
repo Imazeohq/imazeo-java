@@ -16,7 +16,7 @@ public final class ConversionsResource extends ProjectResource {
   public ConversionJob website(String sourceUrl, ProcessingOptions request, WebsiteOptions options) {return json("POST",new String[]{"conversions","website"},Map.of("url",sourceUrl),query(options),request,ConversionJob.class);}
   private ConversionJob upload(String engine, UploadSource source, ProcessingOptions request, Object options) {
     MultipartBody form=MultipartBody.builder().addFile("file",source.data(),source.filename()!=null?source.filename():"document."+engine,source.contentType()).build();
-    String[] parts=engine.equals("docx")?new String[]{"conversions"}:new String[]{"conversions",engine};
+    String[] parts=new String[]{"conversions",engine};
     return http.requestMultipartJson("POST",url(parts,query(options)),form,source.data().length,ConversionJob.class,Version.DEFAULT_TIMEOUT_MS,request.headers()).data();
   }
   public ConversionJob docx(UploadSource source, ProcessingOptions request, DocxOptions options) {return upload("docx",source,request,options);}
