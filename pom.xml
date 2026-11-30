@@ -10,7 +10,7 @@
   <packaging>jar</packaging>
 
   <name>Imazeo Java SDK</name>
-  <description>Official Imazeo Java SDK for server-side image, transform, PDF, QR, and barcode APIs</description>
+  <description>Official Imazeo Java SDK for image transforms, PDF tools, document conversions, website capture, static and dynamic QR codes, barcodes, and saved outputs</description>
   <url>https://central.sonatype.com/artifact/com.imazeo/imazeo</url>
 
   <licenses>

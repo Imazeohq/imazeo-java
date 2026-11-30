@@ -1,21 +1,10 @@
 # imazeo (Java)
 
-Official **server-side** Java SDK for Imazeo.
+Official server-side Java SDK for Imazeo API v1. Transform images, work
+with PDFs, render Office documents and public websites, generate QR codes and
+barcodes, and manage saved outputs within an Imazeo project.
 
-|                   |                                                                          |
-| ----------------- | ------------------------------------------------------------------------ |
-| Maven coordinates | `com.imazeo:imazeo:1.1.0`                                                |
-| SDK version       | `1.1.0`                                                                  |
-| Default API       | `v1`                                                                     |
-| Supported APIs    | `v1`                                                                     |
-| Runtime           | Java **17+** (`java.net.http.HttpClient`)                                |
-| Registry          | [Maven Central](https://central.sonatype.com/artifact/com.imazeo/imazeo) |
-| Source            | [GitHub](https://github.com/Imazeohq/imazeo-java)                        |
-
-> **Security:** Secret API keys (`X-API-Key`) are for trusted servers only.
-> Do **not** ship this client with a secret key in browsers or mobile apps.
-
-Integration contract and learning path: [GUIDE.md](GUIDE.md).
+**Requires Java 17+.** [Maven Central](https://central.sonatype.com/artifact/com.imazeo/imazeo) · [API documentation](https://imazeo.com/docs/)
 
 ## Install
 
@@ -25,28 +14,19 @@ Maven:
 <dependency>
   <groupId>com.imazeo</groupId>
   <artifactId>imazeo</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.imazeo:imazeo:1.1.0'
+implementation 'com.imazeo:imazeo:1.1.1'
 ```
 
-Requires Java 17+. Create a project API key in the
-[Imazeo Customer portal](https://app.imazeo.com).
-Default API origin is `https://api.imazeo.com` (override with `baseUrl` when needed).
-
-## Learning path
-
-Read the self-contained [integration guide](GUIDE.md) for project/key setup,
-language examples, PDF response types, pagination, output retention, troubleshooting
-and production practices.
-
-The default JDK `HttpClient` refuses redirects (`HttpClient.Redirect.NEVER`) so
-credentials stay on the configured API origin.
+Create a project API key in the [Imazeo customer portal](https://app.imazeo.com/)
+and set `IMAZEO_API_KEY` in your server environment. The SDK connects to
+`https://api.imazeo.com` and discovers the project for the key by default.
 
 ## Quick start
 
@@ -57,28 +37,27 @@ import com.imazeo.model.QrGenerateInput;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-var client = new Imazeo(Options.builder()
-    .apiKey(System.getenv("IMAZEO_API_KEY"))
-    .baseUrl(System.getenv("IMAZEO_API_ORIGIN")) // supplied API origin
-    // .projectId("…") // optional; otherwise resolved via /v1/api-key/context
-    .build());
-
-var qr = client.qr.generate(new QrGenerateInput("https://imazeo.com")
-    .setFormat("png")
-    .setSize(256));
-Files.write(Path.of("qr.png"), qr.data());
+public class QuickStart {
+    public static void main(String[] args) throws Exception {
+        var client = new Imazeo(Options.builder()
+            .apiKey(System.getenv("IMAZEO_API_KEY"))
+            .build());
+        var qr = client.qr.generate(new QrGenerateInput("https://imazeo.com")
+            .setFormat("png")
+            .setSize(256));
+        Files.write(Path.of("qr.png"), qr.data());
+    }
+}
 ```
 
-## Authentication
+## API keys
 
-```java
-new Imazeo(Options.builder().apiKey(System.getenv("IMAZEO_API_KEY")).build());
-```
-
-Sends `X-API-Key` only. Never send `Authorization` together with an API key
-(backend rejects that combination).
+Keep the project key in server-side configuration. The SDK sends it in
+`X-API-Key` and refuses redirects by default to keep it on the configured origin.
 
 ## Resources
+
+Available tools and limits depend on your project plan.
 
 | Resource              | Methods                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -111,7 +90,7 @@ var out = client.transforms.create(new TransformRequest()
 
 ```java
 var out = client.transforms.create(new TransformRequest()
-    .setUrl("https://example.com/image.jpg")
+    .setUrl("https://imazeo.com/examples/assets/field-notebook.png")
     .setTransform(new TransformSpec().setWidth(640).setFormat("jpeg")));
 ```
 
@@ -151,19 +130,16 @@ try {
 | `appName`    | —                        | Appended to User-Agent                 |
 | `httpClient` | JDK client, no redirects | Tests / custom agents                  |
 
-User-Agent: `Imazeo-Java/1.1.0`.
-
-## API version vs package version
+## API version
 
 - **API** path version: `v1` (configured via `apiVersion`)
-- **SDK** SemVer: `pom.xml` → `1.1.0`
 
 `Imazeo.apiCompatibility()` reports supported API versions.
 
-## Not included
+## Integration guide
 
-Portal JWT APIs (projects CRUD, API-key management, usage, plans, tickets, auth),
-admin APIs, tool artifacts, project outputs, and browser secret-key usage.
+See the [integration guide](https://github.com/Imazeohq/imazeo-java/blob/main/GUIDE.md) for image processing, multi-page PDF
+responses, conversion jobs, dynamic QR, pagination and output retention.
 
 ## Development
 
@@ -173,10 +149,6 @@ mvn package
 ```
 
 OpenAPI sync notes: [`openapi/README.md`](openapi/README.md).
-
-## License
-
-MIT
 
 ## Barcode and PDF notes
 
@@ -192,3 +164,7 @@ A reviewed API-key OpenAPI snapshot ships in this repo as
 ```java
 client.barcodes.generate(new BarcodeGenerateInput("code128", "IMAZEO-2026").setFormat("svg").setIncludeText(false));
 ```
+
+## License
+
+MIT
