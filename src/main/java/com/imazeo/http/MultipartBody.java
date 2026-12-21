@@ -74,10 +74,10 @@ public final class MultipartBody {
           out.write(crlf);
           String disposition =
               "Content-Disposition: form-data; name=\""
-                  + part.fieldName
+                  + escapeFilename(part.fieldName)
                   + "\""
                   + (part.filename == null ? "" : "; filename=\"" + escapeFilename(part.filename) + "\"");
-          out.write(disposition.getBytes(StandardCharsets.US_ASCII));
+          out.write(disposition.getBytes(StandardCharsets.UTF_8));
           out.write(crlf);
           String ct =
               "Content-Type: "
@@ -109,7 +109,16 @@ public final class MultipartBody {
       final String contentType;
       final byte[] data;
 
+      private static void checkHeader(String value) {
+        if (value != null && value.chars().anyMatch(Character::isISOControl)) {
+          throw new IllegalArgumentException("Invalid multipart header");
+        }
+      }
+
       Part(String fieldName, String filename, String contentType, byte[] data) {
+        checkHeader(fieldName);
+        checkHeader(filename);
+        checkHeader(contentType);
         this.fieldName = fieldName;
         this.filename = filename;
         this.contentType = contentType;

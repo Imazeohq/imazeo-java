@@ -92,9 +92,9 @@ class ClientTest {
 
   @Test
   void normalizesBaseUrlAndStripsV1() {
-    assertEquals("https://api.example.com", Transport.normalizeBaseUrl("https://api.example.com/"));
+    assertEquals("https://api.imazeo.com", Transport.normalizeBaseUrl("https://api.imazeo.com/"));
     assertEquals(
-        "https://api.example.com", Transport.normalizeBaseUrl("https://api.example.com/v1"));
+        "https://api.imazeo.com", Transport.normalizeBaseUrl("https://api.imazeo.com/v1"));
     assertThrows(IllegalArgumentException.class, () -> Transport.normalizeBaseUrl("ftp://x"));
   }
 

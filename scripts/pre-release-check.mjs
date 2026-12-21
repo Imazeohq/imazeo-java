@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Local pre-release checks. Maven verify runs only when mvn is available. */
+/** Local pre-release checks. Verify the archive, examples and Javadoc before tagging. */
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,16 +24,9 @@ function run(command, args) {
 
 run('python', ['scripts/check-release.py']);
 
-const mvn = spawnSync('mvn', ['--version'], {
-  cwd: root,
-  encoding: 'utf8',
-  shell: false,
-  env: process.env,
-});
-
-if (mvn.error || mvn.status !== 0) {
-  console.log('pre-release-check: skipping mvn verify');
-  process.exit(0);
+if (process.platform === 'win32') {
+  run('cmd.exe', ['/d', '/c', 'mvn.cmd --batch-mode verify']);
+} else {
+  run('mvn', ['--batch-mode', 'verify']);
 }
-
-run('mvn', ['--batch-mode', 'verify']);
+run('python', ['scripts/check-package.py']);

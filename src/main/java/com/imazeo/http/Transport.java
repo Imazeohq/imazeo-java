@@ -48,6 +48,9 @@ public final class Transport {
   public Transport(Config config, HttpClient httpClient, ObjectMapper mapper) {
     this.config = Objects.requireNonNull(config, "config");
     this.httpClient = Objects.requireNonNull(httpClient, "httpClient");
+    if (httpClient.followRedirects() != HttpClient.Redirect.NEVER) {
+      throw new IllegalArgumentException("Disable automatic redirects to protect the project API key");
+    }
     this.mapper = Objects.requireNonNull(mapper, "mapper");
   }
 
@@ -78,11 +81,12 @@ public final class Transport {
   public String path(String... segments) {
     String joined =
         java.util.Arrays.stream(segments)
-            .map(
-                s ->
-                    URLEncoder.encode(s, StandardCharsets.UTF_8)
-                        .replace("+", "%20")
-                        .replace("%2F", "/"))
+            .map(segment -> {
+              if (segment == null || segment.isBlank() || segment.equals(".") || segment.equals("..")) {
+                throw new IllegalArgumentException("Invalid path segment");
+              }
+              return URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20");
+            })
             .collect(Collectors.joining("/"));
     return config.baseUrl() + "/" + config.apiVersion() + "/" + joined;
   }
@@ -159,6 +163,10 @@ public final class Transport {
     if (response.statusCode() < 200 || response.statusCode() >= 300) {
       throw errorFromResponse(response);
     }
+    return binaryResult(response);
+  }
+
+  private static BinaryResult binaryResult(HttpResponse<byte[]> response) {
     byte[] buf = response.body() != null ? response.body() : new byte[0];
     return BinaryResult.builder()
         .data(buf)
@@ -215,26 +223,35 @@ public final class Transport {
     if (uploadLength != null) {
       headers.put("X-Upload-Length", String.valueOf(uploadLength));
     }
-    HttpResponse<byte[]> response = send(method, url, headers, form.body(), timeoutMs);
+    return mediaResponse(send(method, url, headers, form.body(), timeoutMs));
+  }
+
+  /** Sends a JSON input or a bodyless request and decodes a binary or enveloped response. */
+  public Object requestMedia(String method, String url, Object input, Long timeoutMs,
+      Map<String, String> extraHeaders) {
+    Map<String, String> headers = new LinkedHashMap<>(extraHeaders);
+    headers.put("Accept", "*/*");
+    byte[] body = null;
+    if (input != null) {
+      headers.put("Content-Type", "application/json");
+      try {
+        body = mapper.writeValueAsBytes(input);
+      } catch (IOException e) {
+        throw new IllegalArgumentException("Failed to serialize request body", e);
+      }
+    }
+    return mediaResponse(send(method, url, headers, body, timeoutMs));
+  }
+
+  private Object mediaResponse(HttpResponse<byte[]> response) {
     if (response.statusCode() < 200 || response.statusCode() >= 300) {
       throw errorFromResponse(response);
     }
-    String ct = firstHeader(response, "content-type");
-    if (ct != null && ct.toLowerCase().contains("application/json")) {
+    String type = firstHeader(response, "content-type");
+    if (type != null && type.split(";", 2)[0].trim().equalsIgnoreCase("application/json")) {
       return parseJsonEnvelope(response, JsonNode.class);
     }
-    byte[] buf = response.body() != null ? response.body() : new byte[0];
-    return BinaryResult.builder()
-        .data(buf)
-        .contentType(ct != null ? ct : "application/octet-stream")
-        .requestId(nullToEmpty(firstHeader(response, "x-request-id")))
-        .headers(headerRecord(response))
-        .etag(firstHeader(response, "etag"))
-        .width(numHeader(response, "x-image-width"))
-        .height(numHeader(response, "x-image-height"))
-        .format(firstHeader(response, "x-image-format"))
-        .pdfPage(numHeader(response, "x-pdf-page"))
-        .build();
+    return binaryResult(response);
   }
 
   private HttpResponse<byte[]> send(
@@ -317,7 +334,7 @@ public final class Transport {
       com.fasterxml.jackson.core.type.TypeReference<T> typeRef) {
     if (payload == null
         || !payload.path("success").asBoolean(false)
-        || !payload.has("data")) {
+        || !payload.hasNonNull("data")) {
       throw ErrorMapper.mapHttpError(
           200, null, "Unexpected success envelope", requestId, null);
     }

@@ -36,8 +36,12 @@ jobs:
       - name: Test
         run: mvn --batch-mode verify
 
+      - name: Verify packaged SDK, Java samples and Javadoc
+        run: python3 scripts/check-package.py
+
       - name: Deploy to Maven Central
         env:
+          HAS_SIGNING_KEY: ${{ secrets.GPG_PRIVATE_KEY != '' }}
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -46,8 +50,8 @@ jobs:
             echo "Missing CENTRAL_USERNAME / CENTRAL_PASSWORD secrets"
             exit 1
           fi
-          if [ -z "$GPG_PASSPHRASE" ] && [ -z "${{ secrets.GPG_PRIVATE_KEY }}" ]; then
-            echo "Missing GPG_PRIVATE_KEY / GPG_PASSPHRASE secrets"
+          if [ "$HAS_SIGNING_KEY" != "true" ]; then
+            echo "Missing GPG_PRIVATE_KEY secret"
             exit 1
           fi
           mvn --batch-mode -Pcentral-publish deploy -DskipTests

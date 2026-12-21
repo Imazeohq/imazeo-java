@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Keep pom.xml version and Version.SDK_VERSION in sync after release-it bumps package.json. */
+/** Keep the POM, Java constant and contract version in sync after release-it bumps package.json. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -33,9 +33,14 @@ if (!nextVersionJava.includes(`SDK_VERSION = "${version}"`)) {
 }
 writeFileSync(versionJavaPath, nextVersionJava, 'utf8');
 
+const metaPath = join(root, 'openapi', 'contract-meta.json');
+const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+meta.sdkVersion = version;
+writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n');
+
 const add = spawnSync(
   'git',
-  ['add', 'pom.xml', 'src/main/java/com/imazeo/Version.java', 'package.json'],
+  ['add', 'pom.xml', 'src/main/java/com/imazeo/Version.java', 'package.json', 'openapi/contract-meta.json'],
   {
     cwd: root,
     stdio: 'inherit',
