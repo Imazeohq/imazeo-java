@@ -7,7 +7,13 @@ import java.util.List;
 /** PDF info response. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public final class PdfInfo {
+  private PdfInspectionDetails details;
   private int pageCount;
+
+  public PdfInspectionDetails getDetails() { return details; }
+
+  public void setDetails(PdfInspectionDetails details) { this.details = details; }
+
   private boolean encrypted;
   private List<PdfPageInfo> pages = new ArrayList<>();
 
@@ -39,7 +45,13 @@ public final class PdfInfo {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public static final class PdfPageInfo {
+    private Integer rotation;
     private int pageNumber;
+
+    public Integer getRotation() { return rotation; }
+
+    public void setRotation(Integer rotation) { this.rotation = rotation; }
+
     private double width;
     private double height;
 

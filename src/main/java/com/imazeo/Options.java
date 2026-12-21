@@ -53,7 +53,7 @@ public final class Options {
     return appName;
   }
 
-  /** Optional injected {@link HttpClient} (tests / custom agents). */
+  /** Optional injected {@link HttpClient}. Redirects must be disabled to protect the API key. */
   public HttpClient httpClient() {
     return httpClient;
   }

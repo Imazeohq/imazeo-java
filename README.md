@@ -1,34 +1,43 @@
-# imazeo (Java)
+# Imazeo for Java
 
-Official server-side Java SDK for Imazeo API v1. Transform images, work
-with PDFs, render Office documents and public websites, generate QR codes and
-barcodes, and manage saved outputs within an Imazeo project.
+[![Maven Central](https://img.shields.io/maven-central/v/com.imazeo/imazeo)](https://central.sonatype.com/artifact/com.imazeo/imazeo)
+[![Javadoc](https://javadoc.io/badge2/com.imazeo/imazeo/javadoc.svg)](https://javadoc.io/doc/com.imazeo/imazeo)
+[![SDK verification](https://github.com/Imazeohq/imazeo-java/actions/workflows/ci.yml/badge.svg)](https://github.com/Imazeohq/imazeo-java/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/github/license/Imazeohq/imazeo-java)](https://github.com/Imazeohq/imazeo-java/blob/main/LICENSE)
 
-**Requires Java 17+.** [Maven Central](https://central.sonatype.com/artifact/com.imazeo/imazeo) · [API documentation](https://imazeo.com/docs/)
+Use the official Imazeo SDK in server-side Java applications to transform images, work with PDFs, render documents and websites, and generate QR codes and barcodes. The SDK requires Java 17 or later and uses the JDK HTTP client and Jackson.
+
+[SDK documentation](https://imazeo.com/docs/sdks/) · [Integration guide](GUIDE.md) · [API reference](https://imazeo.com/docs/api-reference/) · [Examples](examples/) · [Release history](CHANGELOG.md)
 
 ## Install
 
-Maven:
+Add the dependency to your Maven project.
 
 ```xml
 <dependency>
   <groupId>com.imazeo</groupId>
   <artifactId>imazeo</artifactId>
-  <version>1.1.1</version>
+  <version>1.1.2</version>
 </dependency>
 ```
 
-Gradle:
+For Gradle with Kotlin DSL, use Maven Central and add the dependency to your build.
 
-```groovy
-implementation 'com.imazeo:imazeo:1.1.1'
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.imazeo:imazeo:1.1.2")
+}
 ```
 
-Create a project API key in the [Imazeo customer portal](https://app.imazeo.com/)
-and set `IMAZEO_API_KEY` in your server environment. The SDK connects to
-`https://api.imazeo.com` and discovers the project for the key by default.
+## Generate a QR code
 
-## Quick start
+Create a [project API key](https://app.imazeo.com/api-keys/) and provide it to your server as `IMAZEO_API_KEY`. Keep it out of source control, browsers and distributed applications.
+
+Save the following as `QrExample.java` in your Java source directory. Run its `main` method in a directory without an existing `qr.png`. Generation uses project credits.
 
 ```java
 import com.imazeo.Imazeo;
@@ -36,135 +45,43 @@ import com.imazeo.Options;
 import com.imazeo.model.QrGenerateInput;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 
-public class QuickStart {
-    public static void main(String[] args) throws Exception {
-        var client = new Imazeo(Options.builder()
-            .apiKey(System.getenv("IMAZEO_API_KEY"))
-            .build());
-        var qr = client.qr.generate(new QrGenerateInput("https://imazeo.com")
-            .setFormat("png")
-            .setSize(256));
-        Files.write(Path.of("qr.png"), qr.data());
+public final class QrExample {
+  public static void main(String[] args) throws Exception {
+    String key = System.getenv("IMAZEO_API_KEY");
+    if (key == null || key.isBlank()) {
+      throw new IllegalStateException("Set IMAZEO_API_KEY in the server environment.");
     }
+    Imazeo client = new Imazeo(Options.builder().apiKey(key).build());
+    Path output = Path.of("qr.png");
+    if (Files.exists(output)) throw new IllegalStateException("Move qr.png before running this example.");
+
+    var qr = client.qr.generate(
+        new QrGenerateInput("https://imazeo.com/docs/").setFormat("png").setSize(384));
+    Files.write(output, qr.data(), StandardOpenOption.CREATE_NEW);
+    System.out.println("Saved " + output + " for request " + qr.requestId());
+  }
 }
 ```
 
-## API keys
+Reuse the client for requests using the same project key. It resolves the project through `GET /v1/api-key/context` and caches its ID.
 
-Keep the project key in server-side configuration. The SDK sends it in
-`X-API-Key` and refuses redirects by default to keep it on the configured origin.
+## Choose a workflow
 
-## Resources
+| Task | Start with |
+| --- | --- |
+| Upload and resize an image | `images.upload` and `transforms.create` |
+| Inspect, render or combine PDFs | `pdf.info`, `pdf.render` and `pdf.merge` |
+| Render Office files or a public website as images | `conversions.capabilities` and `credits.quote` |
+| Generate codes and manage editable destinations | `qr.generate`, `barcodes.generate` and `dynamicCodes.capabilities` |
+| Recover interrupted processing | `operations.lookup` and `operations.result` |
+| Retrieve stored outputs | `outputs.list` and `artifacts.download` |
 
-Available tools and limits depend on your project plan.
+The guide and example projects describe the source at their Git tag. Select the matching version in [Javadoc](https://javadoc.io/doc/com.imazeo/imazeo) for the methods available in your installed dependency.
 
-| Resource              | Methods                                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `client.context`      | `get()` → project/key environment                                                                     |
-| `client.images`       | `upload`, `list` (`page`/`limit`/`q`), `get`, `delete`, `download`                                    |
-| `client.transforms`   | `create`, `list`, `get`, `download` (`ifNoneMatch` → `notModified`), `delete`                         |
-| `client.qr`           | `generate`                                                                                            |
-| `client.barcodes`     | `generate`                                                                                            |
-| `client.pdf`          | `info`, `render`, `merge`, `extract`                                                                  |
-| `client.credits`      | Quote processing credits for an operation and measurable units                                        |
-| `client.operations`   | Get status, look up by kind/key, and recover a temporary result                                       |
-| `client.conversions`  | DOCX, XLSX, PPTX and website jobs: capabilities, submit, list, lookup, get, cancel, download and save |
-| `client.dynamicCodes` | Capabilities, create, list, get, edit, scan analytics and CSV export                                  |
-| `client.artifacts`    | Save preview bytes, list, get, download and delete private artifacts                                  |
-| `client.outputs`      | List project outputs and retrieve counts by type                                                      |
+## Troubleshooting
 
-### Upload + transform
+Catch `com.imazeo.error.ImazeoError`. Record `getStatus()`, `getCode()` and `getRequestId()` when available. Keep keys, passwords, document contents and private URLs out of logs. Check the status of interrupted work before resubmitting. See [API errors](https://imazeo.com/docs/errors/).
 
-```java
-var image = client.images.upload(bytes, "photo.jpg", "image/jpeg");
-
-var out = client.transforms.create(new TransformRequest()
-    .setImageId(image.getId())
-    .setMode("EPHEMERAL")
-    .setTransform(new TransformSpec().setWidth(1200).setFormat("webp").setQuality(85)));
-// out.data() → byte[]
-```
-
-### Remote URL transform
-
-```java
-var out = client.transforms.create(new TransformRequest()
-    .setUrl("https://imazeo.com/examples/assets/field-notebook.png")
-    .setTransform(new TransformSpec().setWidth(640).setFormat("jpeg")));
-```
-
-### PDF
-
-```java
-var info = client.pdf.info(pdfBytes);
-var page = client.pdf.render(UploadSource.of(pdfBytes), new PdfRenderOptions().pages("1").format("png"));
-var merged = client.pdf.merge(List.of(UploadSource.of(pdfA), UploadSource.of(pdfB)));
-var extracted = client.pdf.extract(UploadSource.of(pdfBytes), new PdfExtractOptions().pages("1,2"));
-```
-
-## Errors
-
-```java
-import com.imazeo.error.ImazeoError;
-import com.imazeo.error.RateLimitError;
-
-try {
-  client.images.get(id);
-} catch (RateLimitError error) {
-  System.err.println(error.getCode() + " " + error.getRequestId());
-} catch (ImazeoError error) {
-  System.err.println(error.getStatus() + " " + error.getCode() + " " + error.getMessage());
-}
-```
-
-## Configuration
-
-| Option       | Default                  | Notes                                  |
-| ------------ | ------------------------ | -------------------------------------- |
-| `apiKey`     | required                 | Secret key                             |
-| `projectId`  | from context             | Path project                           |
-| `baseUrl`    | `https://api.imazeo.com` | Origin only; `/v1` stripped if present |
-| `apiVersion` | `v1`                     | Allowlisted                            |
-| `timeoutMs`  | `60000`                  | PDF uses 120s; QR/barcode/context 30s  |
-| `appName`    | —                        | Appended to User-Agent                 |
-| `httpClient` | JDK client, no redirects | Tests / custom agents                  |
-
-## API version
-
-- **API** path version: `v1` (configured via `apiVersion`)
-
-`Imazeo.apiCompatibility()` reports supported API versions.
-
-## Integration guide
-
-See the [integration guide](https://github.com/Imazeohq/imazeo-java/blob/main/GUIDE.md) for image processing, multi-page PDF
-responses, conversion jobs, dynamic QR, pagination and output retention.
-
-## Development
-
-```bash
-mvn test
-mvn package
-```
-
-OpenAPI sync notes: [`openapi/README.md`](openapi/README.md).
-
-## Barcode and PDF notes
-
-Barcode generation requires `type` and string `content`. Optional `format` is
-`png` or `svg` (default `png`); `includeText` defaults to `true`.
-PDF merge uploads files in order as repeated multipart `file` parts.
-Omit optional fields to use API defaults. Integer fields such as barcode scale
-and image hue must be integers.
-
-A reviewed API-key OpenAPI snapshot ships in this repo as
-[`openapi/backend.json`](openapi/backend.json).
-
-```java
-client.barcodes.generate(new BarcodeGenerateInput("code128", "IMAZEO-2026").setFormat("svg").setIncludeText(false));
-```
-
-## License
-
-MIT
+[MIT license](LICENSE)

@@ -11,7 +11,7 @@
 
   <name>Imazeo Java SDK</name>
   <description>Official Imazeo Java SDK for image transforms, PDF tools, document conversions, website capture, static and dynamic QR codes, barcodes, and saved outputs</description>
-  <url>https://central.sonatype.com/artifact/com.imazeo/imazeo</url>
+  <url>https://imazeo.com/docs/sdks/</url>
 
   <licenses>
     <license>
@@ -75,6 +75,7 @@
           <include>GUIDE.md</include>
           <include>CHANGELOG.md</include>
           <include>openapi/backend.json</include>
+          <include>openapi/contract-meta.json</include>
         </includes>
       </resource>
     </resources>
@@ -137,8 +138,8 @@
                   <goal>jar</goal>
                 </goals>
                 <configuration>
-                  <doclint>none</doclint>
-                  <failOnError>false</failOnError>
+                  <doclint>all,-missing</doclint>
+                  <failOnError>true</failOnError>
                 </configuration>
               </execution>
             </executions>

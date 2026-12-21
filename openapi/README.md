@@ -1,8 +1,7 @@
-# OpenAPI snapshot
+# Project API contract
 
-This SDK ships a handwritten public API. When refreshing contracts:
+[backend.json](backend.json) contains the context and project routes that accept `X-API-Key` and their referenced schemas. [contract-meta.json](contract-meta.json) records the SDK version, review date and SHA-256 of the UTF-8 snapshot with LF line endings. Both files ship under `META-INF/imazeo/openapi` in the Java archive.
 
-1. Review the API v1 project-key operations from the release contract
-2. Store the project-key snapshot as `backend.json` and update the review date and SHA-256 in `contract-meta.json` using UTF-8 with LF line endings
-3. Diff models against resources; adjust handwritten types as needed
-4. Run `mvn test`
+To refresh, run `node scripts/sync-contract.mjs` from the repository root with two arguments, the reviewed OpenAPI JSON path and the review date in `YYYY-MM-DD` format. The script retains the project key scheme, removes duplicate header declarations and excludes unrelated schemas.
+
+Compare the changes with the backend validators, including required fields, query parameters, multipart encodings and response media types. Update the Java models, resources, [contract tests](../src/test/java/com/imazeo/ContractTest.java) and [integration guide](../GUIDE.md) together. Run [package verification](../RELEASE.md#verify-the-package) after each refresh.

@@ -9,3 +9,10 @@ target/
 .DS_Store
 *.log
 node_modules/
+.env
+.env.*
+qr.png
+out.webp
+numbered.pdf
+preview.png
+inventory.pdf
