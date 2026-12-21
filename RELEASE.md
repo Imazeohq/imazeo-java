@@ -4,7 +4,7 @@ The [repository](https://github.com/Imazeohq/imazeo-java) publishes `com.imazeo:
 
 ## Verify the package
 
-Run these commands at the repository root with JDK 17, Maven and Python 3. Use `python3` where that is the interpreter name.
+GitHub Actions runs these checks on pull requests and before publishing to Maven Central. To reproduce them locally, run the following commands at the repository root with JDK 17, Maven and Python 3. Use `python3` where that is the interpreter name.
 
 ```sh
 python scripts/check-release.py
@@ -18,7 +18,7 @@ Tests use simulated HTTP responses. The package check compares the bundled files
 
 Configure the GitHub Actions secrets `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` with the Central publishing token credentials. Use `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` for signing. Keep all credentials out of files and logs.
 
-Start on a clean, up-to-date `main` checkout with an upstream and reviewed changes committed. Authenticate for Git push and GitHub Releases. Node.js and the locked release-it dependencies are used only for release automation.
+Start on a clean, up-to-date `main` checkout with an upstream and reviewed changes committed. Check the [SDK verification workflow](https://github.com/Imazeohq/imazeo-java/actions/workflows/ci.yml) for the revision you intend to release. Authenticate for Git push and GitHub Releases. Local release preparation requires Git, Node.js, npm and Python 3 available as `python`. GitHub Actions provides JDK 17 and Maven.
 
 ```powershell
 npm ci
@@ -26,9 +26,9 @@ $env:RELEASE_MODE = "true"
 npm run release
 ```
 
-The release script checks the branch and runs package verification. Select the version and review the prompts. The bump hook synchronizes `package.json`, `pom.xml`, `Version.java` and `openapi/contract-meta.json`. Confirm the release commit, version tag and push only after reviewing them.
+The release script checks the branch, version metadata and contract checksum. Select the version and review the prompts. The bump hook synchronizes `package.json`, `pom.xml`, `Version.java` and `openapi/contract-meta.json` and checks them again. Confirm the release commit, version tag and push only after reviewing them.
 
-The version tag triggers **Publish Maven Central**. The workflow validates metadata, builds and checks the package, then deploys the signed binary, source and Javadoc artifacts with the `central-publish` profile. Manual workflow dispatch can also deploy. Use it only for an approved release.
+The version tag triggers **Publish Maven Central**. The workflow validates the tag and metadata, runs the Maven tests, checks the packaged JAR, compiles the examples and validates Javadoc before signing and publishing. A failed verification blocks deployment. Check the workflow result even if the GitHub Release already exists. Manual workflow dispatch can also deploy. Use it only for an approved release.
 
 ## Confirm publication and Javadoc
 
